@@ -1,0 +1,69 @@
+const axios = require("axios");
+/**
+ * Parse a GitHub repository URL into the pieces needed for GitHub API requests.
+ *
+ * @param {string} repoUrl
+ * @returns {{ owner: string, repo: string, fullName: string, apiBaseUrl: string }}
+ */
+
+function parseGitHubUrl(repoUrl) {
+  if (typeof repoUrl !== "string" || !repoUrl.trim()) {
+    throw new Error("A GitHub repository URL is required.");
+  }
+
+  // If the user pasted "github.com/owner/repo", add https:// so it can be read
+  let text = repoUrl.trim();
+  if (!/^https?:\/\//i.test(text)) {
+    text = "https://" + text;
+  }
+
+  let parsed;
+  try {
+    parsed = new URL(text);
+  } catch {
+    throw new Error("Invalid URL format.");
+  }
+
+  if (parsed.hostname !== "github.com" && parsed.hostname !== "www.github.com") {
+    throw new Error("URL must point to github.com.");
+  }
+
+  const [owner, repo] = parsed.pathname.split("/").filter(Boolean);
+  if (!owner || !repo) {
+    throw new Error("Link must look like https://github.com/owner/repo");
+  }
+
+  const cleanRepo = repo.replace(/\.git$/i, "");
+  const fullName = `${owner}/${cleanRepo}`;
+
+  return {
+    owner,
+    repo: cleanRepo,
+    fullName,
+    apiBaseUrl: `https://api.github.com/repos/${fullName}`,
+  };
+}
+
+
+async function getReadme(apiBaseUrl) {
+  try {
+    const response = await axios.get(`${apiBaseUrl}/readme`, {
+      headers: { Accept: "application/vnd.github.raw+json" },
+      timeout: 10000,
+    });
+    return response.data;
+  } catch (err) {
+    if (err.code === "ECONNABORTED") {
+      throw new Error("GitHub took too long to answer. Try again.");
+    }
+    if (err.response && err.response.status === 404) {
+      throw new Error("Could not find that repo, or it has no README.");
+    }
+    if (err.response && err.response.status === 403) {
+      throw new Error("GitHub refused the request (403). This is usually its rate limit, so wait a bit and try again.");
+    }
+    throw new Error("GitHub request failed: " + err.message);
+  }
+}
+
+module.exports = { parseGitHubUrl, getReadme };
