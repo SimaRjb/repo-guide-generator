@@ -66,4 +66,26 @@ async function getReadme(apiBaseUrl) {
   }
 }
 
-module.exports = { parseGitHubUrl, getReadme };
+async function getFileList(apiBaseUrl) {
+  try {
+    const response = await axios.get(`${apiBaseUrl}/git/trees/HEAD?recursive=1`, {
+      headers: { Accept: "application/vnd.github+json" },
+      timeout: 10000,
+    });
+    // "blob" means file; folders are "tree"
+    return response.data.tree.filter((item) => item.type === "blob").map((item) => item.path);
+  } catch (err) {
+    if (err.code === "ECONNABORTED") {
+      throw new Error("GitHub took too long to answer. Try again.");
+    }
+    if (err.response && err.response.status === 404) {
+      throw new Error("Could not find that repo.");
+    }
+    if (err.response && err.response.status === 403) {
+      throw new Error("GitHub refused the request (403). This is usually its rate limit, so wait a bit and try again.");
+    }
+    throw new Error("GitHub request failed: " + err.message);
+  }
+}
+
+module.exports = { parseGitHubUrl, getReadme, getFileList };
