@@ -40,7 +40,8 @@ ${files.join("\n")}`;
     });
     return interaction.output_text;
   } catch (err) {
-    throw new Error("AI request failed: " + err.message);
+    const status = err.status === 429 ? 429 : 502;
+    throw Object.assign(new Error("AI request failed: " + err.message), { status });
   }
 }
 
