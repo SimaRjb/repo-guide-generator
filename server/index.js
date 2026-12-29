@@ -34,6 +34,7 @@ app.post("/api/guide", async (req, res) => {
   }
 });
 
-app.listen(PORT, () => {
+app.listen(PORT, (error) => {
+  if (error) throw error; // for example, the port is already in use
   console.log(`Server running on http://localhost:${PORT}`);
 });
