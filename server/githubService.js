@@ -57,10 +57,10 @@ async function getReadme(apiBaseUrl) {
       throw new Error("GitHub took too long to answer. Try again.");
     }
     if (err.response && err.response.status === 404) {
-      throw new Error("Could not find that repo, or it has no README.");
+      throw Object.assign(new Error("Could not find that repo, or it has no README."), { status: 404 });
     }
     if (err.response && err.response.status === 403) {
-      throw new Error("GitHub refused the request (403). This is usually its rate limit, so wait a bit and try again.");
+      throw Object.assign(new Error("GitHub refused the request (403). This is usually its rate limit, so wait a bit and try again."), { status: 429 });
     }
     throw new Error("GitHub request failed: " + err.message);
   }
@@ -79,10 +79,10 @@ async function getFileList(apiBaseUrl) {
       throw new Error("GitHub took too long to answer. Try again.");
     }
     if (err.response && err.response.status === 404) {
-      throw new Error("Could not find that repo.");
+      throw Object.assign(new Error("Could not find that repo."), { status: 404 });
     }
     if (err.response && err.response.status === 403) {
-      throw new Error("GitHub refused the request (403). This is usually its rate limit, so wait a bit and try again.");
+      throw Object.assign(new Error("GitHub refused the request (403). This is usually its rate limit, so wait a bit and try again."), { status: 429 });
     }
     throw new Error("GitHub request failed: " + err.message);
   }
